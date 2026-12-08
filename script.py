@@ -138,7 +138,7 @@ def main():
     passed_nodes[0:len(freq_averages)] = np.conj(passed_nodes[len(freq_averages)+1:][::-1])
 
     V = np.vander(passed_nodes, 2 * N + 1, increasing=True)
-    rho_tilde = np.linalg.lstsq(np.transpose(V), h_perturbed, rcond=None)[0]
+    rho_tilde = np.linalg.lstsq(np.transpose(V), h_perturbed)[0]
 
     rho_pos = rho_tilde[len(freq_averages) + 1:]
     keep = np.abs(rho_pos) > e_1
