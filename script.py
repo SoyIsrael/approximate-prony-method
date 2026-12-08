@@ -148,7 +148,7 @@ def main():
     filtered_nodes[len(freq_kept) + 1:] = np.exp(1j * np.array(freq_kept))
     filtered_nodes[0:len(freq_kept)] = np.conj(filtered_nodes[len(freq_kept)+1:][::-1])
     V_filtered = np.vander(filtered_nodes, 2 * N + 1, increasing=True)
-    rho_final = np.linalg.lstsq(np.transpose(V_filtered), h_perturbed, rcond=None)[0]
+    rho_final = np.linalg.lstsq(np.transpose(V_filtered), h_perturbed)[0]
 
     # Results
     print(f"w: {w}\nw_output: {np.concat(([0],freq_kept))}")
