@@ -4,7 +4,7 @@ from scipy.linalg import hankel
 from numpy.polynomial import Polynomial
 
 def make_data(M, N, seed, e_1):
-    """Randomly generates a exponential trigonometric signal for given of the form h_k=f(k)=sum_{j=-M}^{j=M} \rho_{j} \exp{i*w_j*k} sampled at k=0,1...2N.
+    """Randomly generates a exponential trigonometric signal for given of the form h_k=f(k)=sum_{j=-M}^{j=M} rho_{j} exp{i*w_j*k} sampled at k=0,1...2N.
 
     Args:
         M (int): number of positive frequencies from w_{-M}, w_{-(M-1),...w_{M-1}, w_M}
@@ -42,6 +42,7 @@ def main():
     seed = 1
     e_1 = 1e-6
     e_2 = 1e-5
+    e_3 = 1e-5
     e_4 = 1e-6
     w, rho, h, h_perturbed = make_data(M, N, seed, e_1)
 
@@ -61,10 +62,8 @@ def main():
     second_smallest_right_sing_vector = Uh_perturbed[idx[-2]].conj()
     # second_smallest_left_sing_vector = V_perturbed[:, idx[-2]]
 
-
     P_1 = Polynomial(smallest_right_sing_vector)
     roots_P_1 = P_1.roots()
-    print(roots_P_1)
 
     valid_roots_P_1 = []
     for root in roots_P_1:
@@ -75,7 +74,6 @@ def main():
 
     P_2 = Polynomial(second_smallest_right_sing_vector)
     roots_P_2 = P_2.roots()
-    print(roots_P_2)
 
     valid_roots_P_2 = []
     for root in roots_P_2:
@@ -84,7 +82,45 @@ def main():
         if np.abs(modulus - 1) <= e_4 and 0 < angle < np.pi:
             valid_roots_P_2.append(root)
 
-    print(valid_roots_P_2)
+    print(f"Roots P1:\n{roots_P_1}")
+    print(f"Valid P1 Roots:\n{valid_roots_P_1}")
+
+    print(f"Roots P2:\n{roots_P_2}")
+    print(f"Valid P2 Roots:\n{valid_roots_P_2}")
+
+    freq_averages = []
+    for root1 in valid_roots_P_1:
+        for root2 in valid_roots_P_2:
+            mod1 = np.abs(root1)
+            angle1 = np.angle(root1)
+            mod2 = np.abs(root2)
+            angle2 = np.angle(root2)
+            if np.abs(angle1 - angle2) < e_3:
+                freq_averages.append(1 / 2 * (angle1 + angle2))
+    print(f"Avg roots: {np.exp(1j * np.array(freq_averages))}")
+
+    # Sorting the frequencies
+    freq_averages = np.sort(freq_averages)
+
+    passed_nodes = np.ones(2 * len(freq_averages) + 1, dtype=complex)
+    passed_nodes[len(freq_averages) + 1:] = np.exp(1j * np.array(freq_averages))
+    passed_nodes[0:len(freq_averages)] = np.conj(passed_nodes[len(freq_averages)+1:][::-1])
+
+    V = np.vander(passed_nodes, 2 * N + 1, increasing=True)
+    rho_tilde = np.linalg.lstsq(np.transpose(V), h_perturbed, rcond=None)[0]
+
+    rho_pos = rho_tilde[len(freq_averages) + 1:]
+    keep = np.abs(rho_pos) > e_1
+    freq_kept = freq_averages[keep]
+
+    filtered_nodes = np.ones(2 * len(freq_kept) + 1, dtype=complex)
+    filtered_nodes[len(freq_kept) + 1:] = np.exp(1j * np.array(freq_kept))
+    filtered_nodes[0:len(freq_kept)] = np.conj(filtered_nodes[len(freq_kept)+1:][::-1])
+    V_filtered = np.vander(filtered_nodes, 2 * N + 1, increasing=True)
+    rho_final = np.linalg.lstsq(np.transpose(V_filtered), h_perturbed, rcond=None)[0]
+    
+    print(f"Rho Given: {rho}")
+    print(f"Rho Output: {rho_final[M:]}")
 
 if __name__ == '__main__':
     main()
